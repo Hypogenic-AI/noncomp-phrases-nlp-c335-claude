@@ -1,0 +1,17 @@
+\section{Introduction}
+\label{sec:introduction}
+
+When a native English speaker hears ``kicked the,'' they anticipate ``bucket'' far more readily than compositional reasoning would predict. Language models exhibit the same behavior: given a memorized idiom prefix, they produce the idiomatic completion with high confidence, suggesting the phrase is stored as a unit rather than composed from its parts. Understanding \emph{which} phrases a model treats as atomic units---and \emph{where} in its computation this commitment emerges---is a fundamental question for mechanistic interpretability.
+
+The logit lens \citep{nostalgebraist2020logitlens} offers a simple tool for answering such questions: by applying the model's unembedding matrix to intermediate hidden states, we can observe the evolving probability distribution over the vocabulary at each layer. If a phrase completion is already the top prediction at a middle layer, the model has committed to that completion before its final computation---a strong signal of memorization. \citet{pal2023futurelens} extend this idea with \futurelens, showing that hidden states at a single position can predict multiple future tokens, not just the immediate next token.
+
+Despite these advances, no prior work has systematically used logit lens probing as a \emph{detector} for memorized non-compositional phrases. \citet{haviv2023understanding} study idiom memorization using the logit lens but do not compare across phrase categories or establish detection bounds. \citet{gomes2025anatomy} traces idiom circuits in Gemma 2-2B but examines only 8 idioms. The connection between future-token predictability and non-compositionality---\ie whether phrases that are predictable from a single hidden state are also those that are memorized as units---remains unexplored.
+
+We bridge this gap by applying the logit lens across all 28 layers of \gptj to 852 idioms from \idiomem \citep{haviv2023understanding} and 60 controlled phrases spanning five categories. Our approach is straightforward: if the correct continuation token appears as the top prediction at \emph{any} layer's logit lens output, we consider the phrase detected. This yields a strict superset of the phrases detectable by the model's standard next-token prediction, establishing a \emph{lower bound} on the set of memorized phrases.
+
+Our key findings are:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We show that the logit lens detects 77.7\% of idioms as memorized, compared to 71.9\% by the model's top-1 output---identifying 49 additional memorized idioms that the model ``knows'' but does not surface as its top prediction.
+    \item We characterize the layer-wise emergence of memorized completions: onset at layer 17.5 on average, with 46.7\% detectable by the network midpoint and 85.5\% by layer 25.
+    \item We demonstrate that phrase category is a strong predictor of logit lens detectability (Kruskal-Wallis $H = 26.8$, $p < 0.0001$), while the binary compositional vs.\ non-compositional distinction is confounded by prefix length.
+\end{itemize}

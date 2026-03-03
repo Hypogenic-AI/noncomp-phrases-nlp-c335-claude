@@ -1,0 +1,12 @@
+# Exclude large data files (can be large)
+magpie/
+*.tgz
+*.zip
+*.gz
+
+# But include documentation and small files
+!.gitignore
+!README.md
+!noncomp_phrases_eval.json
+!noncomp_phrases_eval.csv
+!idiomem.jsonl

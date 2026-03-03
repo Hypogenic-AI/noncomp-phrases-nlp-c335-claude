@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "model": "EleutherAI/gpt-j-6b",
+  "device": "cuda:0",
+  "num_layers": 28,
+  "hidden_dim": 4096,
+  "timestamp": "2026-03-03 04:31:47",
+  "num_custom_phrases": 60,
+  "num_idiomem_phrases": 852,
+  "probes_trained": true
+}

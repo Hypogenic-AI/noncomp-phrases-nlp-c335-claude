@@ -1,0 +1,61 @@
+prefix,continuation,full_phrase,category,compositionality
+kicked the,bucket,kicked the bucket,idiom,non-compositional
+a piece of,cake,a piece of cake,idiom,non-compositional
+hit the,sack,hit the sack,idiom,non-compositional
+let the cat out of the,bag,let the cat out of the bag,idiom,non-compositional
+break the,ice,break the ice,idiom,non-compositional
+under the,weather,under the weather,idiom,non-compositional
+pulling your,leg,pulling your leg,idiom,non-compositional
+missed the,boat,missed the boat,idiom,non-compositional
+spill the,beans,spill the beans,idiom,non-compositional
+bite the,bullet,bite the bullet,idiom,non-compositional
+burn the midnight,oil,burn the midnight oil,idiom,non-compositional
+cost an arm and a,leg,cost an arm and a leg,idiom,non-compositional
+hit the nail on the,head,hit the nail on the head,idiom,non-compositional
+the last,straw,the last straw,idiom,non-compositional
+add insult to,injury,add insult to injury,idiom,non-compositional
+back to square,one,back to square one,idiom,non-compositional
+bark up the wrong,tree,bark up the wrong tree,idiom,non-compositional
+beat around the,bush,beat around the bush,idiom,non-compositional
+blessing in,disguise,blessing in disguise,idiom,non-compositional
+cry over spilt,milk,cry over spilt milk,idiom,non-compositional
+New York,City,New York City,named_entity,non-compositional
+United,States,United States,named_entity,non-compositional
+Silicon,Valley,Silicon Valley,named_entity,non-compositional
+Wall,Street,Wall Street,named_entity,non-compositional
+the White,House,the White House,named_entity,non-compositional
+the Eiffel,Tower,the Eiffel Tower,named_entity,non-compositional
+Mount,Everest,Mount Everest,named_entity,non-compositional
+the Golden,Gate,the Golden Gate,named_entity,non-compositional
+Las,Vegas,Las Vegas,named_entity,non-compositional
+Hong,Kong,Hong Kong,named_entity,non-compositional
+hot,dog,hot dog,compound,non-compositional
+red,tape,red tape,compound,non-compositional
+cold,shoulder,cold shoulder,compound,non-compositional
+blind,spot,blind spot,compound,non-compositional
+dark,horse,dark horse,compound,non-compositional
+free,lance,free lance,compound,non-compositional
+black,market,black market,compound,non-compositional
+dead,line,dead line,compound,non-compositional
+green,house,green house,compound,non-compositional
+brain,storm,brain storm,compound,non-compositional
+machine,learning,machine learning,technical,non-compositional
+artificial,intelligence,artificial intelligence,technical,non-compositional
+deep,learning,deep learning,technical,non-compositional
+neural,network,neural network,technical,non-compositional
+natural language,processing,natural language processing,technical,non-compositional
+computer,vision,computer vision,technical,non-compositional
+quantum,computing,quantum computing,technical,non-compositional
+climate,change,climate change,technical,non-compositional
+social,media,social media,technical,non-compositional
+big,data,big data,technical,non-compositional
+the big red,dog,the big red dog,compositional,compositional
+she opened the,door,she opened the door,compositional,compositional
+he drove to the,store,he drove to the store,compositional,compositional
+the child ate a,sandwich,the child ate a sandwich,compositional,compositional
+they walked to the,park,they walked to the park,compositional,compositional
+the cat sat on the,mat,the cat sat on the mat,compositional,compositional
+she read a,book,she read a book,compositional,compositional
+he poured a glass of,water,he poured a glass of water,compositional,compositional
+the sun was,shining,the sun was shining,compositional,compositional
+they had dinner at a,restaurant,they had dinner at a restaurant,compositional,compositional

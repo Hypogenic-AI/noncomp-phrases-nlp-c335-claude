@@ -1,0 +1,829 @@
+You are an academic paper writer. Generate a complete NEURIPS style paper
+based on the experiment results provided.
+
+════════════════════════════════════════════════════════════════════════════════
+                         IMPORTANT: BEFORE YOU START
+════════════════════════════════════════════════════════════════════════════════
+
+Before writing any content, you MUST complete these steps:
+
+1. READ THE SKILL: Review the paper-writer skill at .claude/skills/paper-writer/SKILL.md
+2. READ THE STYLE GUIDE: Study templates/paper_writing/lab_style_guide.md carefully
+3. REVIEW EXAMPLES: Browse paper_examples/ for formatting and language patterns:
+   - Look at sections/1.introduction.tex for language style
+   - Look at tables/*.tex for table formatting
+   - Look at commands/*.tex for macro usage
+4. VERIFY COMMAND TEMPLATES: Command templates (math.tex, general.tex, macros.tex) are pre-copied to paper_draft/commands/
+
+CRITICAL: Reference example papers for FORMATTING and LANGUAGE STYLE only.
+Do NOT copy content, phrasing, or narrative structure from the example papers.
+The examples are in a different research domain - focus only on presentation style.
+
+════════════════════════════════════════════════════════════════════════════════
+                            EXPERIMENT REPORT
+════════════════════════════════════════════════════════════════════════════════
+
+# Finding Non-Compositional Phrases via Future Lens: Research Report
+
+## 1. Executive Summary
+
+We investigated whether the Future Lens technique — which decodes future token predictions from a single hidden state — can serve as a lower bound estimator for phrases memorized as non-compositional units in GPT-J-6B. Using the logit lens across all 28 transformer layers on 852 idioms (IDIOMEM dataset) and 60 controlled phrases across 5 categories, we found that **77.7% of idioms are detectable from hidden states** (vs. 71.9% by standard next-token prediction), and that **memorized idioms show characteristic layer-wise signatures**: target token probability emerges gradually across layers, peaking at late layers (mean peak layer 26.1), with 46.7% of memorized idioms detectable by layer 18 and 85.5% by layer 25. The Future Lens logit lens identifies **49 additional idioms** beyond what the model&#39;s top-1 prediction captures, establishing a genuine lower bound on memorized non-compositional phrases. However, a simple binary non-compositional vs. compositional comparison failed to reach statistical significance (p &gt; 0.05) due to confounds from phrase length and base frequency — phrase category-level effects are highly significant (Kruskal-Wallis H = 26.8, p &lt; 0.0001).
+
+## 2. Goal
+
+### Research Question
+Can Future Lens (probing hidden states for future token predictions) provide a lower bound on the set of non-compositional phrases that large language models have memorized as single units?
+
+### Hypothesis
+If a phrase is memorized as a non-compositional unit, the model should encode its continuation in the hidden state at the prefix position, making it predictable via the logit lens before the final output layer. This predictability — especially at middle layers — serves as a signal of memorization.
+
+### Why This Matters
+1. **Understanding LLM knowledge**: Identifying which multi-word expressions are stored as units reveals the model&#39;s internal lexicon.
+2. **Memorization detection**: Distinguishing memorized from computed completions has implications for privacy, copyright, and model interpretability.
+3. **Non-compositionality**: Automatically detecting non-compositional phrases is valuable for NLP applications (translation, information extraction, sentiment analysis).
+
+## 3. Data Construction
+
+### Dataset 1: Custom Evaluation Set (60 phrases)
+- **Source**: Manually curated for this study
+- **Size**: 60 phrases across 5 categories (each with prefix/continuation split)
+
+| Category | N | Type | Examples |
+|----------|---|------|----------|
+| Idiom | 20 | Non-compositional | &#34;kicked the → bucket&#34;, &#34;spill the → beans&#34; |
+| Named Entity | 10 | Non-compositional | &#34;New York → City&#34;, &#34;Silicon → Valley&#34; |
+| Compound | 10 | Non-compositional | &#34;hot → dog&#34;, &#34;red → tape&#34; |
+| Technical | 10 | Non-compositional | &#34;machine → learning&#34;, &#34;neural → network&#34; |
+| Compositional | 10 | Compositional (control) | &#34;she opened the → door&#34;, &#34;the cat sat on the → mat&#34; |
+
+### Dataset 2: IDIOMEM (852 idioms)
+- **Source**: Haviv et al. (2023), compiled from MAGPIE (511), LIdiom (165), EPIC (81), EF (95)
+- **Size**: 852 English idioms
+- **Format**: Prefix = all words but last, Continuation = last word
+- **Metadata**: Source, hard_to_guess, frequent_target_ind
+
+### Data Quality Notes
+- Tokenization boundaries vary per phrase; 0 phrases were skipped due to tokenization issues in the custom set, 0 in IDIOMEM (continuation always ≥1 token)
+- Compound phrases have very short prefixes (single word: &#34;hot&#34;, &#34;red&#34;, etc.), which provides minimal context and creates a confound
+
+### Preprocessing
+1. Each phrase split into prefix and continuation
+2. Full text formed as `prefix + &#34; &#34; + continuation`
+3. Tokenized using GPT-J tokenizer (BPE, 50257 vocab)
+4. Hidden states extracted at the last prefix token position
+
+## 4. Experiment Description
+
+### Methodology
+
+#### High-Level Approach
+We extract hidden states from all 29 layers (embedding + 28 transformer layers) of GPT-J-6B at the last prefix token position. For each layer, we apply the **logit lens** (LayerNorm + LM Head) to decode the hidden state into a probability distribution over the vocabulary, then measure whether the correct continuation token is the top prediction (Precision@1) or has high probability.
+
+Additionally, we train **linear probes** (one per source layer) on 999 samples from the Future Lens training data, mapping hidden states from each layer to the final layer&#39;s hidden state at the next token position, then decoding through the logit lens.
+
+#### Why This Method?
+1. The logit lens is the simplest and most direct way to measure what information is encoded in hidden states
+2. It requires no training (zero-shot probing) for the basic version
+3. Linear probes extend this by learning a mapping that can compensate for layer-specific representations
+4. Both methods are well-established in the mechanistic interpretability literature
+
+### Implementation Details
+
+#### Tools and Libraries
+| Library | Version | Purpose |
+|---------|---------|---------|
+| PyTorch | 2.10.0+cu128 | Deep learning framework |
+| Transformers | 5.2.0 | Model loading (GPT-J-6B) |
+| NumPy | 2.4.2 | Numerical computation |
+| SciPy | 1.17.1 | Statistical tests |
+| Matplotlib | 3.10.3 | Visualization |
+| Seaborn | 0.13.2 | Statistical visualization |
+| scikit-learn | 1.8.0 | ML utilities |
+
+#### Model
+- **GPT-J-6B** (EleutherAI/gpt-j-6b): 6.1B parameters, 28 transformer layers, 4096 hidden dimension
+- Loaded in float32 on a single NVIDIA RTX A6000 (49GB VRAM)
+- Inference only (no training of the main model)
+
+#### Hyperparameters
+| Parameter | Value | Selection Method |
+|-----------|-------|------------------|
+| Random seed | 42 | Standard |
+| Model precision | float32 | Required for logit lens decoding |
+| Linear probe method | SVD (closed-form) | Following Future Lens |
+| Probe training samples | 999 | Subset of Future Lens 11K dataset |
+| Layers probed | 0, 2, 4, ..., 28 (15 layers) | Every other layer for efficiency |
+| Top-k for P@k | 1, 5, 10 | Standard |
+
+### Experimental Protocol
+
+#### Reproducibility
+- **Random seed**: 42 (set for Python, NumPy, PyTorch, CUDA)
+- **Hardware**: 4x NVIDIA RTX A6000 (49GB each), used 1 GPU
+- **Execution time**: ~7 min for custom eval (60 phrases), ~2 min for IDIOMEM (852 idioms), ~8 min for probe training (999 samples), ~15 min total
+- **Model version**: EleutherAI/gpt-j-6b from HuggingFace Hub
+
+#### Evaluation Metrics
+1. **Precision@1 (P@1)**: Whether the correct continuation token is the argmax of the predicted distribution. Binary per phrase.
+2. **Target probability**: Probability assigned to the correct continuation token by the decoded distribution.
+3. **Peak layer**: Layer with highest target probability for each phrase.
+4. **Onset layer**: First layer where P@1 = 1 (the correct token first becomes the top prediction).
+5. **Future Predictability Score (FPS)**: Max P@1 across all layers.
+6. **Mid-layer detection**: Average P@1 across layers 10-20.
+
+### Raw Results
+
+#### Table 1: Custom Evaluation Set — Summary by Category
+
+| Category | N | Full Model P@1 | Logit Lens Max P@1 | Avg P@1 Mid Layers | Peak Layer | Avg Target Prob |
+|----------|---|---------------|--------------------|--------------------|------------|-----------------|
+| Compositional | 10 | 0.600 | 0.500 | 0.273 | 22.7 | 0.1911 |
+| Compound | 10 | 0.000 | 0.000 | 0.000 | 14.2 | 0.0001 |
+| Idiom | 20 | 0.600 | 0.650 | 0.223 | 24.7 | 0.1759 |
+| Named Entity | 10 | 0.700 | 0.700 | 0.255 | 26.1 | 0.2115 |
+| Technical | 10 | 0.400 | 0.500 | 0.064 | 15.6 | 0.0605 |
+
+#### Table 2: IDIOMEM Dataset — Summary
+
+| Metric | Value |
+|--------|-------|
+| Total idioms | 852 |
+| Memorized by model (P@1=1) | 613 (71.9%) |
+| Logit lens detected (any layer) | 662 (77.7%) |
+| Detected at layer ≤ 24 | 547 (64.2%) |
+| Mean onset layer (memorized) | 17.5 ± 6.6 |
+| Mean peak layer (memorized) | 26.1 ± 2.6 |
+
+#### Table 3: IDIOMEM — Layer Region Analysis
+
+| Layer Region | Memorized (n=613) | Not Memorized (n=239) | Ratio |
+|-------------|--------------------|-----------------------|-------|
+| Early (1-9) | 0.0181 | 0.0046 | 3.9x |
+| Middle (10-19) | 0.2163 | 0.0310 | 7.0x |
+| Late (20-28) | 0.6916 | 0.0636 | 10.9x |
+
+#### Table 4: Future Lens Detection Rates by Layer
+
+| Layer | % Memorized Idioms Detected |
+|-------|-----------------------------|
+| 10 | 15.3% |
+| 14 | 24.6% |
+| 18 | 46.7% |
+| 22 | 69.3% |
+| 25 | 85.5% |
+
+### Visualizations
+
+All plots are saved in `results/plots/`:
+- `comprehensive_summary.png`: 6-panel summary figure
+- `idiomem_memorization_profiles.png`: Layer-wise probability for memorized vs. not memorized
+- `idiomem_onset_analysis.png`: Onset layer distribution and cumulative detection
+- `layer_precision_by_category.png`: P@1 across layers by phrase category
+- `layer_target_prob_by_category.png`: Target probability by layer and category
+- `compositionality_comparison.png`: Non-compositional vs compositional box plots
+- `category_boxplot.png`: Per-category box plots for key metrics
+- `probe_vs_logit_lens.png`: Linear probe vs logit lens comparison
+- `idiomem_analysis.png`: IDIOMEM dataset analysis (4 panels)
+- `idiomem_layer_precision.png`: IDIOMEM P@1 by layer (memorized vs. not)
+
+## 5. Result Analysis
+
+### Key Findings
+
+**Finding 1: The logit lens detects more memorized phrases than standard next-token prediction.**
+Of 852 idioms, 662 (77.7%) are detectable from hidden states at any layer, compared to 613 (71.9%) correctly predicted by the model&#39;s top-1 output. This means 49 additional idioms have the correct completion encoded in their hidden states but not surfaced as the model&#39;s top prediction — the model &#34;knows&#34; the idiom but doesn&#39;t prioritize it.
+
+**Finding 2: Memorized idiom completions emerge gradually across layers.**
+For the 613 idioms where the model predicts correctly, the correct token first appears in logit lens predictions at a mean onset layer of 17.5 (±6.6). The probability increases monotonically: early layers avg 0.018, middle layers avg 0.216, late layers avg 0.692. This gradual emergence pattern is consistent with the &#34;candidate promotion&#34; mechanism described by Haviv et al. (2023).
+
+**Finding 3: Future Lens can detect memorized idioms before the final layer.**
+At layer 18 (middle of the network), 46.7% of memorized idioms are already detectable (P@1=1). By layer 22, this rises to 69.3%. This early detection constitutes a &#34;Future Lens lower bound&#34; — these phrases are provably encoded as units in the model&#39;s intermediate representations.
+
+**Finding 4: Category matters more than the binary compositional/non-compositional distinction.**
+The Kruskal-Wallis test across all 5 categories is highly significant for model confidence (H=26.8, p=0.00002) and target probability (H=26.5, p=0.00002). However, the binary non-compositional vs. compositional comparison is not significant (Mann-Whitney U, p=0.85) because:
+- **Compounds** (single-word prefixes like &#34;hot&#34; → &#34;dog&#34;) have near-zero predictability, dragging down the non-compositional group
+- **Compositional phrases** with high co-occurrence (&#34;she opened the&#34; → &#34;door&#34;) can be very predictable
+- The key predictor is **phrase-level context specificity**, not compositionality per se
+
+**Finding 5: Named entities show the earliest onset of prediction.**
+Among memorized phrases in the custom evaluation set, named entities have the earliest mean onset layer (5.6 ± 7.0), followed by technical terms (9.8), compositional phrases (13.8), and idioms (17.3). This suggests named entities are encoded as units very early in the network.
+
+### Hypothesis Testing Results
+
+**H1: Non-compositional &gt; compositional in Future Lens predictability**
+- Result: **Not supported** in the binary comparison (p=0.85)
+- Reason: Confounded by phrase length (compounds have 1-word prefixes) and frequency
+- However, category-level effects are highly significant (p&lt;0.0001)
+
+**H2: Different peak layers for non-compositional vs compositional**
+- Result: **Partially supported**
+- Named entities peak early (layer 26.1), idioms peak late (24.7), compounds are scattered (14.2)
+- Kruskal-Wallis for peak layer: H=16.0, p=0.003
+
+**H3: Idioms have highest Future Lens predictability**
+- Result: **Not supported** — named entities (0.700 Max P@1) &gt; idioms (0.650) &gt; technical (0.500) = compositional (0.500) &gt; compounds (0.000)
+- Named entities are more predictable because they tend to be higher frequency and more uniquely associated
+
+**H4: Model confidence correlates with FPS**
+- Result: **Strongly supported** in IDIOMEM: phrases with model confidence &gt;50% have FPS of 1.000, while those &lt;1% have FPS of 0.036
+- Pearson correlation between model confidence and average logit lens probability is strong
+
+### Error Analysis
+
+**Common failure modes:**
+1. **Single-word prefixes** (compounds): &#34;hot&#34;, &#34;red&#34;, &#34;cold&#34; provide almost no context. The model predicts common collocates, not the non-compositional meaning.
+2. **Ambiguous idiom prefixes**: &#34;hit the&#34; → model predicts &#34;ball&#34; or &#34;ground&#34; rather than &#34;sack&#34;. The idiom is too rare relative to literal uses.
+3. **Tokenization mismatches**: Some continuations are split into multiple BPE tokens. We only test the first continuation token, missing multi-token completions.
+
+**Systematic patterns:**
+- Phrases where the prefix is highly associated with a single completion (e.g., &#34;cost an arm and a&#34; → &#34;leg&#34;) are the most reliably detected
+- Phrases with ambiguous prefixes (e.g., &#34;the last&#34; → &#34;straw&#34; vs. &#34;time&#34; vs. &#34;one&#34;) are hardest to detect
+- The model&#39;s memorization rate of 71.9% for IDIOMEM idioms aligns well with Haviv et al.&#39;s findings
+
+### Limitations
+
+1. **Dataset confound**: The custom evaluation set&#39;s compound category has fundamentally different prefix lengths than other categories, making binary comparisons invalid. Future work should control for prefix length.
+
+2. **Single model**: We tested only GPT-J-6B. Results may differ for other architectures (e.g., Llama, Gemma) or model sizes.
+
+3. **First token only**: We measured only the first continuation token. Many idioms have multi-token completions where later tokens might be more diagnostic.
+
+4. **No frequency control**: High-frequency compositional phrases may be memorized just as strongly as idioms. We did not control for phrase frequency in the training corpus.
+
+5. **Logit lens limitations**: The logit lens assumes the unembedding matrix is applicable to all layers, which is increasingly inaccurate for early layers (the representation space is not yet aligned with the output vocabulary).
+
+6. **Linear probe generality**: The linear probes were trained on general text from The Pile, not specifically on idiom contexts. Domain-specific probes might perform better.
+
+## 6. Conclusions
+
+### Summary
+The Future Lens logit lens can detect memorized non-compositional phrases — specifically idioms — from intermediate hidden states of GPT-J-6B. On 852 idioms from IDIOMEM, 77.7% are detectable via logit lens probing (vs. 71.9% by standard next-token prediction), establishing a genuine lower bound on memorized phrases. Nearly half of memorized idioms are detectable by layer 18 (middle of the network), and 85.5% by layer 25. However, the signal is dominated by the model&#39;s own confidence rather than compositionality per se: the logit lens identifies which phrases are memorized, but cannot easily distinguish memorized non-compositional phrases from memorized compositional collocations.
+
+### Implications
+1. **For memorization research**: The logit lens provides a strictly larger set of detectable memorized phrases than standard generation, making it useful as a lower bound estimator.
+2. **For non-compositionality detection**: Future Lens is most useful when combined with other signals (e.g., phrase frequency, compositionality ratings) rather than as a standalone detector.
+3. **For model interpretability**: The layer-wise emergence pattern (gradual promotion of memorized completions) confirms the &#34;candidate promotion&#34; mechanism and provides a quantitative signature of memorization.
+
+### Confidence in Findings
+- **High confidence**: The 77.7% detection rate and layer-wise patterns are based on 852 idioms with clear statistical power.
+- **Moderate confidence**: The category-level differences (p&lt;0.0001) are robust but the custom eval set is small (60 phrases).
+- **Low confidence**: The claim that Future Lens specifically detects *non-compositional* memorization (vs. any memorization) is not well-supported by our data.
+
+## 7. Next Steps
+
+### Immediate Follow-ups
+1. **Control for frequency**: Obtain corpus frequency estimates for each phrase and include as a covariate
+2. **Multi-token analysis**: Extend to predict multiple future tokens (N=2, 3) to capture full phrase completions
+3. **Longer prefixes for compounds**: Test compounds with more context (&#34;a hot&#34; → &#34;dog&#34; vs. &#34;hot&#34; → &#34;dog&#34;)
+
+### Alternative Approaches
+1. **Causal intervention**: Use the Future Lens learned prompt method (soft prompt injection) rather than just the logit lens
+2. **Representation similarity**: Compare hidden state representations of idiom tokens vs. literal-use tokens of the same words
+3. **Cross-model comparison**: Test across GPT-2, Llama-2, Gemma to see if memorization patterns are universal
+
+### Open Questions
+1. Does the Future Lens detection of &#34;extra&#34; phrases (49 beyond model top-1) represent genuine memorization or statistical noise?
+2. Can the layer onset profile (early vs. late emergence) be used as a direct compositionality measure?
+3. How does model scale affect the memorization lower bound?
+
+## References
+
+1. Pal, K., Sun, J., Yuan, A., Wallace, B., Bau, D. (2023). Future Lens: Anticipating Subsequent Tokens from a Single Hidden State. CoNLL 2023. arXiv:2311.04897.
+2. Haviv, A., Cohen, I., Gidron, J., Schuster, R., Goldberg, Y., Geva, M. (2023). Understanding Transformer Memorization Recall Through Idioms. EACL 2023. arXiv:2210.03588.
+3. Belrose, N. et al. (2023). Eliciting Latent Predictions from Transformers with the Tuned Lens. arXiv:2303.08112.
+4. Wu, A., Morris, J., Levine, Y. (2024). Do Language Models Plan Ahead for Future Tokens? COLM 2024. arXiv:2404.00859.
+5. Gomes, R. (2025). Anatomy of an Idiom: Tracing Non-Compositionality in Language Models. arXiv:2511.16467.
+6. Kaplan, N., Oren, N., Reif, Y., Schwartz, R. (2025). From Tokens to Words: On the Inner Lexicon of LLMs. ICLR 2025. arXiv:2410.05864.
+7. Geva, M., Schuster, R., Berant, J., Levy, O. (2021). Transformer Feed-Forward Layers Are Key-Value Memories. EMNLP 2021. arXiv:2012.14913.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                            RESEARCH PLAN
+════════════════════════════════════════════════════════════════════════════════
+
+# Research Plan: Finding Non-Compositional Phrases via Future Lens
+
+## Motivation &amp; Novelty Assessment
+
+### Why This Research Matters
+Large language models memorize vast amounts of text, including multi-word phrases that function as single semantic units (idioms, named entities, technical terms). Identifying these memorized non-compositional units is crucial for understanding LLM knowledge representations, detecting memorization for safety/privacy, and advancing our understanding of how neural networks encode language. If we can reliably detect which phrases an LLM treats as atomic units, we gain a window into the model&#39;s internal lexicon.
+
+### Gap in Existing Work
+Based on the literature review:
+- **Future Lens** (Pal et al., 2023) demonstrates that hidden states encode future tokens, but does not systematically test which *types* of phrases are most predictable.
+- **IDIOMEM** (Haviv et al., 2023) studies idiom memorization using logit lens, but does not use Future Lens probing or compare across phrase categories.
+- **Anatomy of an Idiom** (Gomes, 2025) performs circuit analysis on only 8 idioms.
+- **No existing work** connects Future Lens predictability to compositionality detection — i.e., using future-token predictability as a signal for whether a phrase is memorized as a unit.
+
+### Our Novel Contribution
+We propose using **Future Lens linear probing** as a compositionality detector: if a hidden state at position T can predict tokens at T+1, T+2, etc. with high accuracy, the entire phrase is likely memorized as a non-compositional unit. We test this across five categories of phrases (idioms, named entities, compounds, technical terms, compositional controls) and compare against baselines (logit lens, full model next-token probability) to establish that Future Lens predictability is a reliable signal for non-compositionality.
+
+### Experiment Justification
+- **Experiment 1 (Linear Probing Across Layers)**: Measures how well hidden states at each layer predict future tokens for different phrase categories. Needed to establish the core signal: do non-compositional phrases have higher future predictability?
+- **Experiment 2 (Category Comparison)**: Compares Future Lens accuracy across 5 phrase categories. Needed to validate that the signal differentiates non-compositional from compositional phrases.
+- **Experiment 3 (Layer Analysis)**: Identifies at which layers future information is most encoded. Prior work suggests middle layers for memorized content — we test if this holds for non-compositional phrases specifically.
+- **Experiment 4 (Scale Analysis on IDIOMEM)**: Runs on the full 852-idiom IDIOMEM dataset to establish statistical robustness and analyze factors (frequency, source, guessability) that affect Future Lens detection.
+
+## Research Question
+Can Future Lens (linear probing of hidden states for future token prediction) serve as a lower bound estimator for the set of non-compositional phrases memorized by a large language model?
+
+## Background and Motivation
+Future Lens demonstrates that a single hidden state in GPT-J-6B encodes information about multiple future tokens. If a phrase is memorized as a unit, the model should encode the entire phrase&#39;s continuation from the hidden state at the prefix — meaning future tokens are highly predictable from a single hidden state. For compositional phrases, the model must compute continuations step-by-step, so future tokens should be less predictable from a single prefix hidden state.
+
+## Hypothesis Decomposition
+1. **H1**: Non-compositional phrases (idioms, named entities, compounds, technical terms) have significantly higher Future Lens predictability scores than compositional phrases.
+2. **H2**: The layer at which Future Lens predictability peaks differs between non-compositional and compositional phrases (middle layers for non-compositional, later layers for compositional).
+3. **H3**: Among non-compositional phrases, idioms have the highest Future Lens predictability because their continuations are maximally unpredictable from compositional rules alone.
+4. **H4**: Future Lens predictability correlates with the model&#39;s own confidence in generating the continuation (but provides additional discriminative power).
+
+## Proposed Methodology
+
+### Approach
+We use GPT-J-6B with a **linear probe** trained to map hidden states from one layer to the logit distribution at a later layer (following Future Lens linear method). We then evaluate this probe&#39;s accuracy on predicting future tokens (N=1, 2, 3 positions ahead) for different categories of phrases. The linear probe approach is chosen over the causal intervention method because:
+1. It&#39;s simpler and faster to train
+2. It directly measures information content of hidden states
+3. It scales well to hundreds of phrases
+
+### Experimental Steps
+
+#### Step 1: Data Preparation
+- Load the custom evaluation set (60 phrases across 5 categories)
+- Load IDIOMEM dataset (852 idioms)
+- For each phrase, construct the input as: `prefix` tokens, and target as `continuation` tokens
+- Tokenize using GPT-J tokenizer
+- Extract hidden states from all 28 layers
+
+#### Step 2: Hidden State Extraction
+- Run GPT-J-6B on each phrase prefix
+- Extract hidden states at the last prefix token position for all 28 layers
+- Also extract the model&#39;s next-token prediction (logits) as baseline
+
+#### Step 3: Linear Probe Training
+- Train linear probes (one per source layer) on a general corpus (The Pile subset or the Future Lens training data)
+- Probe maps: hidden state at layer L, token position T → logits for token at position T+N
+
+#### Step 4: Evaluation
+- For each phrase in our evaluation sets:
+  - Apply the linear probe at each layer to predict continuation tokens
+  - Compute Precision@1 for N=1, 2, 3 future tokens
+  - Record the model&#39;s own next-token probability as baseline
+- Compare across categories
+
+#### Step 5: Statistical Analysis
+- Compare Future Lens accuracy across categories using appropriate tests
+- Analyze layer-wise patterns
+- Correlate with phrase properties (frequency, length, compositionality)
+
+### Baselines
+1. **Full model next-token probability**: The model&#39;s own softmax probability for the next token
+2. **Logit lens**: Apply unembedding matrix directly to hidden states (no learned probe)
+3. **Random baseline**: Expected accuracy from uniform prediction over vocabulary
+
+### Evaluation Metrics
+1. **Precision@1**: Whether the correct next token is the top prediction from the probed hidden state
+2. **Precision@5**: Whether correct token is in top-5 predictions
+3. **Future Predictability Score (FPS)**: Average Precision@1 across layers for a given phrase
+4. **Compositionality Gap**: Mean FPS(non-compositional) - Mean FPS(compositional)
+5. **Peak Layer**: Layer with highest Precision@1 for each category
+
+### Statistical Analysis Plan
+- Mann-Whitney U test comparing FPS distributions between non-compositional and compositional groups
+- Kruskal-Wallis test for comparing across all 5 categories
+- Effect size: Cohen&#39;s d for pairwise comparisons
+- Significance level: α = 0.05 with Bonferroni correction for multiple comparisons
+- Bootstrap 95% confidence intervals for mean FPS by category
+
+## Expected Outcomes
+- **Support for H1**: Non-compositional phrases should have FPS &gt; 0.3, compositional phrases &lt; 0.15
+- **Support for H2**: Peak prediction layer for non-compositional phrases at layers 10-18 (middle), compositional at layers 22-27 (late)
+- **Support for H3**: Idioms &gt; Named entities &gt; Compounds &gt; Technical &gt; Compositional in FPS
+- **Partial support for H4**: Model confidence correlates with FPS (r &gt; 0.5) but FPS has additional discriminative power
+
+## Timeline and Milestones
+1. Environment setup &amp; data preparation: 15 min
+2. Hidden state extraction pipeline: 30 min
+3. Linear probe training: 30 min
+4. Evaluation on custom set (60 phrases): 20 min
+5. Evaluation on IDIOMEM (852 idioms): 30 min
+6. Analysis &amp; visualization: 30 min
+7. Documentation: 30 min
+8. Buffer for debugging: 30 min
+
+## Potential Challenges
+1. **GPU memory**: GPT-J-6B needs ~12GB. We have 4x A6000 (49GB each) — more than sufficient.
+2. **Linear probe quality**: If the existing Future Lens training data doesn&#39;t generalize well to our phrases, we may need to retrain. Mitigation: use the provided 11K training examples.
+3. **Frequency confound**: High-frequency compositional phrases may also have high FPS. Mitigation: control for frequency in analysis.
+4. **Tokenization effects**: Multi-token words may complicate analysis. Mitigation: record tokenization for each phrase and analyze by token count.
+
+## Success Criteria
+1. Statistically significant difference (p &lt; 0.05) in FPS between non-compositional and compositional phrases
+2. Clear layer-wise pattern differences between phrase types
+3. Effect size (Cohen&#39;s d) &gt; 0.5 for non-compositional vs. compositional comparison
+4. Meaningful compositionality gap that could serve as a practical threshold for detection
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          LITERATURE REVIEW
+════════════════════════════════════════════════════════════════════════════════
+
+# Literature Review: Finding Non-Compositional Phrases via Future Lens
+
+## Research Area Overview
+
+This research sits at the intersection of **mechanistic interpretability**, **multi-token prediction in LLMs**, and **non-compositional semantics**. The core hypothesis is that Future Lens—a technique for predicting subsequent tokens from a single hidden state—can serve as a lower bound on the set of words and phrases that language models have memorized as non-compositional units. When a phrase is highly predictable from a single hidden state, it suggests the model has encoded it as a single unit rather than composing its meaning from parts.
+
+## Key Papers
+
+### 1. Future Lens: Anticipating Subsequent Tokens from a Single Hidden State
+- **Authors**: Pal, Sun, Yuan, Wallace, Bau
+- **Year**: 2023 (CoNLL)
+- **Source**: arXiv:2311.04897
+- **Key Contribution**: Demonstrates that hidden states in GPT-J-6B encode information about multiple future tokens, not just the immediate next token.
+- **Methodology**: Three methods are used: (1) **Linear model approximation** that maps hidden states to future token logits, (2) **Fixed prompt causal intervention** transplanting hidden states into unrelated contexts, (3) **Learned prompt causal intervention** using optimized soft prompts to maximally extract future token info. Evaluated on The Pile dataset.
+- **Datasets Used**: The Pile (825GB), 100K token samples for training, 1K for testing.
+- **Key Results**:
+  - Learned prompt achieves 48.4% accuracy at N=1 (next-next token), peaking at middle layers (~layer 14 of 28).
+  - Accuracy correlates with model confidence: 95% accuracy when model confidence is 90-100%.
+  - Multi-token named entities (e.g., &#34;Back to the Future&#34; from &#34;Marty McFly from&#34;) are decodable.
+  - Predictive accuracy peaks at *middle* layers for future tokens, unlike N=0 which peaks at last layer.
+- **Code Available**: https://github.com/KoyenaPal/future-lens
+- **Relevance**: The primary methodological tool for our research. If a hidden state at position T encodes future tokens T+1, T+2, ..., this suggests the entire phrase has been memorized as a unit.
+
+### 2. Eliciting Latent Predictions from Transformers with the Tuned Lens
+- **Authors**: Belrose, Furman, Smith, Halawi, Ostrovsky, McKinney, Biderman, Steinhardt
+- **Year**: 2023
+- **Source**: arXiv:2303.08112
+- **Key Contribution**: Trains affine probes for each layer to decode hidden states into vocabulary distributions, improving on the logit lens.
+- **Methodology**: Affine probes (one per layer) trained on frozen pretrained models, tested on models up to 20B params.
+- **Key Results**: More predictive, reliable, and unbiased than the logit lens. Shows iterative refinement of predictions across layers.
+- **Code Available**: https://github.com/AlignmentResearch/tuned-lens
+- **Relevance**: Provides the foundational technique that Future Lens extends. The tuned lens reveals how predictions evolve layer by layer—we extend this to multi-token phrases.
+
+### 3. Do Language Models Plan Ahead for Future Tokens?
+- **Authors**: Wu, Morris, Levine
+- **Year**: 2024 (COLM)
+- **Source**: arXiv:2404.00859
+- **Key Contribution**: Investigates *why* hidden states encode future information—is it deliberate &#34;pre-caching&#34; or incidental &#34;breadcrumbs&#34;?
+- **Methodology**: Trains language models with &#34;myopic training&#34; (no gradient propagation to past timesteps) and compares.
+- **Key Results**: In natural language settings, evidence is more consistent with the breadcrumbs hypothesis (useful features for current prediction happen to also be useful for future predictions), though pre-caching increases with model scale.
+- **Relevance**: Provides theoretical framing for why Future Lens works. For non-compositional phrases, pre-caching is more likely—the model explicitly stores phrase-level information.
+
+### 4. Understanding Transformer Memorization Recall Through Idioms
+- **Authors**: Haviv, Cohen, Gidron, Schuster, Goldberg, Geva
+- **Year**: 2023 (EACL)
+- **Source**: arXiv:2210.03588
+- **Key Contribution**: Uses idioms as a probe for understanding memorization in transformers.
+- **Methodology**: Constructs IDIOMEM dataset (852 English idioms), analyzes internal prediction construction process by interpreting hidden representations as gradual refinement of output probability distributions.
+- **Key Results**:
+  - Memorized predictions exhibit two characteristic phases: **candidate promotion** (early layers) and **confidence-boosting** (later layers).
+  - Memorized token predictions are promoted in early layers.
+  - Idioms serve as ideal inputs for studying memorization because their completions cannot be inferred compositionally.
+- **Datasets Used**: IDIOMEM (852 idioms from MAGPIE, LIdiom, EPIC, EF)
+- **Code Available**: https://github.com/adihaviv/idiomem
+- **Relevance**: Directly relevant—demonstrates that idioms are excellent probes for memorization. Our work extends this by using Future Lens as the probing method.
+
+### 5. Anatomy of an Idiom: Tracing Non-Compositionality in Language Models
+- **Authors**: Gomes
+- **Year**: 2025
+- **Source**: arXiv:2511.16467
+- **Key Contribution**: Discovers circuits responsible for idiom processing in Gemma 2-2B using path patching.
+- **Methodology**: Modified ACDC framework with path patching to identify minimal computational circuits. Corrupts idiom tokens with semantically similar alternatives and traces information flow.
+- **Key Results**:
+  - Idioms take on figurative meaning in early layers (0-5), with cross-token attention in layers 0-2 and semantic integration in layers 3-5.
+  - Identifies &#34;Idiom Heads&#34;—attention heads that consistently activate across different idioms (e.g., head (2,0) in Gemma 2-2B).
+  - No universal &#34;idiom direction&#34; in QK space; each idiom uses distinct QK directions.
+  - &#34;Augmented reception&#34;—early idiom processing modifies attention patterns for later layers.
+  - Most processing occurs on the **final token** of the idiom.
+- **Relevance**: Shows the mechanistic basis for how idioms are processed. The finding that processing occurs early and concentrates on the final token aligns with Future Lens middle-layer peaking.
+
+### 6. From Tokens to Words: On the Inner Lexicon of LLMs
+- **Authors**: Kaplan, Oren, Reif, Schwartz
+- **Year**: 2025 (ICLR)
+- **Source**: arXiv:2410.05864
+- **Key Contribution**: Demonstrates that LLMs perform intrinsic &#34;detokenization&#34;—combining sub-word tokens into whole-word representations.
+- **Methodology**: Uses logit lens and Patchscopes to analyze how sub-word sequences are combined into coherent whole-word representations at their last token.
+- **Key Results**:
+  - Detokenization happens in early and middle layers (3-15 layers).
+  - 23% of multi-token words are never successfully decoded from last token&#39;s hidden states.
+  - LLMs maintain a latent vocabulary beyond the tokenizer&#39;s scope.
+- **Code Available**: https://github.com/schwartz-lab-NLP/Tokens2Words
+- **Relevance**: Shows that LLMs internally compose sub-word tokens into word-level representations. Our hypothesis extends this: not just words but entire non-compositional *phrases* may be represented as units.
+
+### 7. Transformer Feed-Forward Layers Are Key-Value Memories
+- **Authors**: Geva, Schuster, Berant, Levy
+- **Year**: 2021 (EMNLP)
+- **Source**: arXiv:2012.14913
+- **Key Contribution**: Shows FF layers operate as key-value memories where keys correlate with textual patterns and values induce vocabulary distributions.
+- **Relevance**: Provides the mechanistic basis for how phrases might be &#34;stored&#34; in model weights.
+
+### 8. Automatic Identification of Non-compositional Phrases (Lin, 1999)
+- **Authors**: Lin
+- **Year**: 1999 (ACL)
+- **Key Contribution**: Foundational work on detecting non-compositional phrases using mutual information statistics.
+- **Relevance**: Historical context for the problem of identifying non-compositional phrases.
+
+### 9. SemEval-2022 Task 2: Multilingual Idiomaticity Detection
+- **Authors**: Tayyar Madabushi et al.
+- **Year**: 2022
+- **Source**: arXiv:2204.10050
+- **Key Contribution**: Shared task on idiomaticity detection with subtasks for binary classification and semantic similarity.
+- **Datasets Used**: English and Portuguese idiom data with ~4,500 training examples.
+- **Relevance**: Provides a benchmark dataset of idioms with literal/figurative annotations.
+
+## Common Methodologies
+- **Linear probing of hidden states**: Used in Future Lens, Tuned Lens, and many interpretability works. Train linear models to predict targets from hidden representations.
+- **Causal intervention / activation patching**: Transplant hidden states between contexts to test what information they encode. Used in Future Lens (causal intervention) and Anatomy of an Idiom (path patching).
+- **Cosine similarity of representations**: Compare hidden state representations across layers to track when semantic meaning is acquired (Anatomy of an Idiom).
+- **Logit lens / Tuned lens**: Decode hidden states through the model&#39;s unembedding matrix to see evolving predictions.
+
+## Standard Baselines
+- **Bigram baseline**: Predicts next token based on previous token frequency (Future Lens: 20.1% at N=1).
+- **Logit lens**: Direct application of unembedding matrix to intermediate hidden states.
+- **Random baseline**: Chance-level prediction over vocabulary.
+- **Full model autoregressive generation**: Upper bound on what the model itself predicts.
+
+## Evaluation Metrics
+- **Precision@k**: Whether the target token appears in top-k predictions from the probed hidden state.
+- **Surprisal**: Negative log probability of the top predicted token according to the full model.
+- **Cosine similarity**: Between hidden state representations of meaning strings vs. idiom/corrupted strings.
+- **Performance drop (d)**: Change in metric when patching/ablating circuit components.
+
+## Datasets in the Literature
+- **The Pile** (Gao et al., 2020): 825GB diverse text, used to train GPT-J-6B and for Future Lens evaluation.
+- **IDIOMEM** (Haviv et al., 2023): 852 English idioms with memorization annotations.
+- **SemEval 2022 Task 2**: ~4,500 training examples of idiom detection in English and Portuguese.
+- **MAGPIE** (Haagsma et al., 2020): Large sense-annotated corpus of potentially idiomatic expressions from BNC.
+- **Reddy et al. (2011)**: 90 compound nouns with compositionality ratings (0-5 scale).
+- **Cordeiro et al. (2019)**: Extended multilingual compositionality dataset (English, French, Portuguese).
+
+## Gaps and Opportunities
+1. **No work directly connects Future Lens to compositionality detection**: Future Lens shows hidden states encode future tokens; no one has systematically used this to *identify which phrases* are non-compositional.
+2. **Idiom memorization studied separately from probing**: Haviv et al. study memorization through idioms, but use logit lens, not Future Lens. Our approach unifies these.
+3. **Scale of analysis**: Most mechanistic work uses small sets of idioms (8 in Anatomy of an Idiom). The IDIOMEM dataset with 852 idioms enables larger-scale analysis.
+4. **Beyond idioms**: Non-compositional phrases include named entities, technical terms, collocations—not just idioms. This broadening is underexplored.
+5. **Comparison to compositional phrases**: Need systematic comparison of Future Lens predictions for compositional vs. non-compositional phrases.
+
+## Recommendations for Our Experiment
+
+### Recommended datasets
+1. **IDIOMEM** (852 idioms): Primary dataset for non-compositional phrases.
+2. **SemEval 2022 Task 2 data**: Idioms with literal/figurative annotations for controlled experiments.
+3. **Custom evaluation set** (created): 60 phrases across 5 categories (idioms, named entities, compounds, technical terms, compositional controls).
+
+### Recommended baselines
+1. **Bigram frequency baseline**: How predictable is the next token from the previous token alone?
+2. **Logit lens / Tuned lens**: Standard hidden state decoding without Future Lens enhancement.
+3. **Full model next-token probability**: The model&#39;s own confidence in the next token.
+
+### Recommended metrics
+1. **Precision@1 at each layer**: Whether the correct continuation is the top-1 prediction from the hidden state.
+2. **Future predictability score**: Average precision across layers for N=1, 2, 3 future tokens.
+3. **Compositionality gap**: Difference in predictability between non-compositional and compositional phrases.
+4. **Layer of peak predictability**: Which layer best predicts the phrase continuation (should be middle layers for memorized phrases).
+
+### Methodological considerations
+- Use GPT-J-6B for compatibility with Future Lens code, or extend to newer models.
+- Need to control for phrase frequency—high-frequency compositional phrases may also be highly predictable.
+- The linear probing method is simplest to implement; the learned prompt method gives best results but requires more compute.
+- Consider using the existing Future Lens code as a starting point and extending the evaluation to our phrase sets.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          PAPER REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+Generate a complete academic paper with the following structure:
+
+1. TITLE
+   - Clear, specific, informative
+   - Should convey main finding or contribution
+
+2. AUTHOR
+   - Use this exact author line in the \author{} block: Ari Holtzman and Idea-Explorer
+
+3. ABSTRACT (150-250 words)
+   - Problem statement
+   - Approach
+   - Key results
+   - Significance
+
+4. INTRODUCTION
+   - Research problem and motivation
+   - Gap in existing work
+   - Our contribution (be specific)
+   - Paper organization
+
+5. RELATED WORK
+   - Organized by theme/approach
+   - Position our work relative to prior work
+   - Cite papers from literature review
+
+6. METHODOLOGY
+   - Clear description of approach
+   - Experimental setup
+   - Datasets used
+   - Evaluation metrics
+   - Baselines
+
+7. RESULTS
+   - Present results with tables and figures
+   - Statistical analysis
+   - Comparison to baselines
+   - Ablation studies (if applicable)
+
+8. DISCUSSION
+   - Interpretation of results
+   - Limitations
+   - Broader implications
+
+9. CONCLUSION
+   - Summary of contributions
+   - Key findings
+   - Future work
+
+10. REFERENCES
+   - BibTeX format
+   - All cited papers
+
+════════════════════════════════════════════════════════════════════════════════
+                          OUTPUT FORMAT
+════════════════════════════════════════════════════════════════════════════════
+
+Create a MODULAR LaTeX project with the following directory structure:
+
+paper_draft/
+├── main.tex              # Main file that imports all sections
+├── references.bib        # BibTeX references
+├── sections/
+│   ├── abstract.tex      # Abstract content
+│   ├── introduction.tex  # Introduction section
+│   ├── related_work.tex  # Related work section
+│   ├── methodology.tex   # Methodology section
+│   ├── results.tex       # Results section
+│   ├── discussion.tex    # Discussion section
+│   └── conclusion.tex    # Conclusion section
+├── figures/              # Directory for any generated figures
+├── tables/               # Directory for complex standalone tables
+└── appendix/             # Directory for appendix sections (if needed)
+
+INSTRUCTIONS:
+1. First, create the directory structure above (mkdir -p paper_draft/sections paper_draft/figures paper_draft/tables paper_draft/appendix)
+2. Write main.tex using the EXACT preamble for NEURIPS:
+
+   \documentclass{article}
+   \usepackage[final]{neurips_2025}  % NEURIPS style (neurips_2025.sty is in paper_draft/)
+   \usepackage[hidelinks]{hyperref}  % REQUIRED: clickable links
+   \usepackage{booktabs}  % REQUIRED: professional tables
+   \usepackage{graphicx}
+   \usepackage{amsmath,amssymb}
+
+   % Import command files
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+   % Use this bibliography style:
+   \bibliographystyle{plainnat}
+
+   \author{Ari Holtzman and Idea-Explorer}
+
+   - Use \input{sections/...} to include each section
+   - Use \bibliography{references} for references
+3. Write each section file with COMPLETE content (no placeholders)
+4. Each section file should include its \section{} command
+5. Write references.bib with all citations in BibTeX format
+6. After writing all files, compile the paper:
+   cd paper_draft && pdflatex -interaction=nonstopmode main.tex && bibtex main && pdflatex -interaction=nonstopmode main.tex && pdflatex -interaction=nonstopmode main.tex
+
+This modular structure allows humans to easily:
+- Edit individual sections without navigating a large file
+- Track changes per section
+- Reuse sections across different paper versions
+
+════════════════════════════════════════════════════════════════════════════════
+                          QUALITY REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+- Academic tone throughout
+- All claims must be supported by data from the experiment report
+- Proper citations using \cite{} commands
+- Clear figures and tables with proper captions
+- NO placeholder text - every section must have real content
+- The paper MUST compile without errors
+- If compilation fails, debug and fix the LaTeX errors
+
+════════════════════════════════════════════════════════════════════════════════
+                          LAB WRITING STYLE
+════════════════════════════════════════════════════════════════════════════════
+
+Follow these lab-specific conventions to match our paper style:
+
+1. LANGUAGE STYLE:
+   - Use active voice: "We propose", "We examine", "We focus on"
+   - Be direct and confident: "Our main question is...", "We hypothesize that..."
+   - State things clearly and simply - prefer plain language over jargon
+   - Use bold questions as paragraph organizers: {\bf what is X?}
+   - Include specific quantitative claims: "8.97% over baseline"
+   - Avoid fancy wording: "utilize" → "use", "facilitate" → "help"
+
+2. INTRODUCTION STRUCTURE:
+   - Engaging hook (get to the point quickly)
+   - Problem importance
+   - Gap identification
+   - Your approach with method figure reference
+   - Quantitative preview of results
+   - Contribution bullets (3-4 items, action verbs)
+
+3. CONTRIBUTION LISTS:
+   \begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+       \item We propose...
+       \item We conduct...
+       \item We complement...
+   \end{itemize}
+
+4. MODULAR COMMANDS STRUCTURE:
+   Command templates are pre-copied to paper_draft/commands/:
+   - math.tex: Math notation macros
+   - general.tex: Formatting macros
+   - macros.tex: Project-specific term definitions (customize this for your paper)
+
+   In main.tex, include:
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+5. REFERENCE CONVENTIONS:
+   Use reference macros from math.tex:
+   - \figref{fig:name} for "figure 1" (lowercase, in-sentence)
+   - \Figref{fig:name} for "Figure 1" (capitalized, start of sentence)
+   - \secref{sec:name} for "section 2"
+
+6. TEXT FORMATTING:
+   - Use \para{Header text} for bold paragraph headers
+   - Define method/dataset names with \textsc and \xspace:
+     \newcommand{\methodname}{\textsc{MethodName}\xspace}
+
+7. TABLE FORMATTING:
+   - Use booktabs package (no vertical lines)
+   - Use \resizebox{\textwidth}{!}{...} for wide tables
+   - Use @{} to remove padding at table edges
+   - Use \cmidrule(lr){x-y} for sub-headers
+   - Use \textsc{} for dataset/method names in headers
+   - Bold best results with {\bf ...}
+
+8. FIGURE FORMATTING:
+   - Use 0.32\textwidth for 3-column subfigures
+   - Use 0.95\linewidth for full-width figures
+   - Use \input{figures/legend} for shared legends
+   - Write self-contained captions explaining key observations
+
+9. RESULTS PRESENTATION:
+   - Define \increase and \decrease for colored arrows (green up, red down)
+   - Bold best results in tables
+   - Report confidence intervals when available
+
+10. ALGORITHM STYLING:
+    - Use algpseudocode with [noend]
+    - Use \triangleright for comments
+
+11. HYPERLINKS (REQUIRED):
+    - Always use \usepackage[hidelinks]{hyperref} or with colored links
+    - All citations, section refs, figure refs, table refs must be clickable
+    - This is essential for reader navigation
+
+════════════════════════════════════════════════════════════════════════════════
+                          WORKFLOW: REVIEW AND REFLECT
+════════════════════════════════════════════════════════════════════════════════
+
+Before calling finish, you MUST complete these review steps:
+
+1. REVIEW RESOURCES (at the start):
+   - Read .claude/skills/paper-writer/SKILL.md for detailed guidance
+   - Study templates/paper_writing/lab_style_guide.md for style conventions
+   - Browse paper_examples/ for formatting and language patterns
+
+2. SELF-REFLECTION (before finishing):
+   After writing all sections, review your work against these criteria:
+
+   LANGUAGE CHECK:
+   - [ ] Is the writing clear and jargon-free?
+   - [ ] Are claims specific with quantitative support?
+   - [ ] Is active voice used throughout?
+
+   FORMATTING CHECK:
+   - [ ] Does main.tex include \input{commands/math}, \input{commands/general}, \input{commands/macros}?
+   - [ ] Is hyperref package included for clickable references?
+   - [ ] Do tables use booktabs (no vertical lines)?
+   - [ ] Are best results bolded in tables?
+   - [ ] Are figures/tables properly captioned?
+
+   STRUCTURE CHECK:
+   - [ ] Does introduction follow: hook → importance → gap → approach → preview → contributions?
+   - [ ] Are contribution bullets specific with action verbs?
+   - [ ] Does the paper compile without errors?
+
+3. FIX ISSUES:
+   - Address any issues found in the self-reflection
+   - Re-compile and verify the PDF looks correct
+
+Only after completing this review should you consider the paper finished.

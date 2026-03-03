@@ -1,0 +1,18 @@
+{
+  "custom_eval": {
+    "total_phrases": 60,
+    "categories": {
+      "idiom": 20,
+      "named_entity": 10,
+      "compound": 10,
+      "technical": 10,
+      "compositional": 10
+    }
+  },
+  "idiomem": {
+    "total": 852,
+    "memorized": 613,
+    "logit_detected": 662,
+    "early_detected": 547
+  }
+}

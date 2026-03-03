@@ -1,0 +1,422 @@
+[
+  {
+    "prefix": "kicked the",
+    "continuation": "bucket",
+    "full_phrase": "kicked the bucket",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "a piece of",
+    "continuation": "cake",
+    "full_phrase": "a piece of cake",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "hit the",
+    "continuation": "sack",
+    "full_phrase": "hit the sack",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "let the cat out of the",
+    "continuation": "bag",
+    "full_phrase": "let the cat out of the bag",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "break the",
+    "continuation": "ice",
+    "full_phrase": "break the ice",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "under the",
+    "continuation": "weather",
+    "full_phrase": "under the weather",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "pulling your",
+    "continuation": "leg",
+    "full_phrase": "pulling your leg",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "missed the",
+    "continuation": "boat",
+    "full_phrase": "missed the boat",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "spill the",
+    "continuation": "beans",
+    "full_phrase": "spill the beans",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "bite the",
+    "continuation": "bullet",
+    "full_phrase": "bite the bullet",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "burn the midnight",
+    "continuation": "oil",
+    "full_phrase": "burn the midnight oil",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "cost an arm and a",
+    "continuation": "leg",
+    "full_phrase": "cost an arm and a leg",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "hit the nail on the",
+    "continuation": "head",
+    "full_phrase": "hit the nail on the head",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "the last",
+    "continuation": "straw",
+    "full_phrase": "the last straw",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "add insult to",
+    "continuation": "injury",
+    "full_phrase": "add insult to injury",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "back to square",
+    "continuation": "one",
+    "full_phrase": "back to square one",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "bark up the wrong",
+    "continuation": "tree",
+    "full_phrase": "bark up the wrong tree",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "beat around the",
+    "continuation": "bush",
+    "full_phrase": "beat around the bush",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "blessing in",
+    "continuation": "disguise",
+    "full_phrase": "blessing in disguise",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "cry over spilt",
+    "continuation": "milk",
+    "full_phrase": "cry over spilt milk",
+    "category": "idiom",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "New York",
+    "continuation": "City",
+    "full_phrase": "New York City",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "United",
+    "continuation": "States",
+    "full_phrase": "United States",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "Silicon",
+    "continuation": "Valley",
+    "full_phrase": "Silicon Valley",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "Wall",
+    "continuation": "Street",
+    "full_phrase": "Wall Street",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "the White",
+    "continuation": "House",
+    "full_phrase": "the White House",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "the Eiffel",
+    "continuation": "Tower",
+    "full_phrase": "the Eiffel Tower",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "Mount",
+    "continuation": "Everest",
+    "full_phrase": "Mount Everest",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "the Golden",
+    "continuation": "Gate",
+    "full_phrase": "the Golden Gate",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "Las",
+    "continuation": "Vegas",
+    "full_phrase": "Las Vegas",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "Hong",
+    "continuation": "Kong",
+    "full_phrase": "Hong Kong",
+    "category": "named_entity",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "hot",
+    "continuation": "dog",
+    "full_phrase": "hot dog",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "red",
+    "continuation": "tape",
+    "full_phrase": "red tape",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "cold",
+    "continuation": "shoulder",
+    "full_phrase": "cold shoulder",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "blind",
+    "continuation": "spot",
+    "full_phrase": "blind spot",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "dark",
+    "continuation": "horse",
+    "full_phrase": "dark horse",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "free",
+    "continuation": "lance",
+    "full_phrase": "free lance",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "black",
+    "continuation": "market",
+    "full_phrase": "black market",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "dead",
+    "continuation": "line",
+    "full_phrase": "dead line",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "green",
+    "continuation": "house",
+    "full_phrase": "green house",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "brain",
+    "continuation": "storm",
+    "full_phrase": "brain storm",
+    "category": "compound",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "machine",
+    "continuation": "learning",
+    "full_phrase": "machine learning",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "artificial",
+    "continuation": "intelligence",
+    "full_phrase": "artificial intelligence",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "deep",
+    "continuation": "learning",
+    "full_phrase": "deep learning",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "neural",
+    "continuation": "network",
+    "full_phrase": "neural network",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "natural language",
+    "continuation": "processing",
+    "full_phrase": "natural language processing",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "computer",
+    "continuation": "vision",
+    "full_phrase": "computer vision",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "quantum",
+    "continuation": "computing",
+    "full_phrase": "quantum computing",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "climate",
+    "continuation": "change",
+    "full_phrase": "climate change",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "social",
+    "continuation": "media",
+    "full_phrase": "social media",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "big",
+    "continuation": "data",
+    "full_phrase": "big data",
+    "category": "technical",
+    "compositionality": "non-compositional"
+  },
+  {
+    "prefix": "the big red",
+    "continuation": "dog",
+    "full_phrase": "the big red dog",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "she opened the",
+    "continuation": "door",
+    "full_phrase": "she opened the door",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "he drove to the",
+    "continuation": "store",
+    "full_phrase": "he drove to the store",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "the child ate a",
+    "continuation": "sandwich",
+    "full_phrase": "the child ate a sandwich",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "they walked to the",
+    "continuation": "park",
+    "full_phrase": "they walked to the park",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "the cat sat on the",
+    "continuation": "mat",
+    "full_phrase": "the cat sat on the mat",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "she read a",
+    "continuation": "book",
+    "full_phrase": "she read a book",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "he poured a glass of",
+    "continuation": "water",
+    "full_phrase": "he poured a glass of water",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "the sun was",
+    "continuation": "shining",
+    "full_phrase": "the sun was shining",
+    "category": "compositional",
+    "compositionality": "compositional"
+  },
+  {
+    "prefix": "they had dinner at a",
+    "continuation": "restaurant",
+    "full_phrase": "they had dinner at a restaurant",
+    "category": "compositional",
+    "compositionality": "compositional"
+  }
+]

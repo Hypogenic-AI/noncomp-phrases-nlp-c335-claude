@@ -1,0 +1,8 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We show that the logit lens, applied across all layers of \gptj, detects 77.7\% of idioms as memorized---5.8 percentage points more than the model's own top-1 prediction---establishing a practical lower bound on the set of memorized non-compositional phrases. The 49 additional detections represent phrases that the model encodes internally but does not surface as its output, demonstrating that standard generation underestimates a model's memorized vocabulary.
+
+The layer-wise emergence of memorized completions follows a characteristic pattern: gradual promotion from middle layers (mean onset at layer 17.5) with near-complete detection by layer 25. Phrase category strongly predicts logit lens behavior ($p < 0.0001$), with named entities showing the earliest onset and highest detection rates, while compounds with single-word prefixes fail entirely. The binary non-compositional vs.\ compositional distinction, however, is confounded by prefix length and frequency, suggesting that phrase-level context specificity---not compositionality alone---drives memorization signals.
+
+These findings have implications for memorization auditing, where the logit lens can serve as a cheap, training-free probe that captures more memorized content than standard generation. Future work should extend this analysis to other model families, incorporate phrase frequency controls, and explore multi-token prediction to capture the full extent of phrase-level memorization.

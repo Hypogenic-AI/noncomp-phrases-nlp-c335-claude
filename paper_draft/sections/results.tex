@@ -1,0 +1,127 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{The Logit Lens Detects More Memorized Phrases Than Standard Prediction}
+\label{sec:detection_gap}
+
+On the 852 idioms in \idiomem, the model's top-1 output correctly predicts 613 (71.9\%) of idiomatic completions. The logit lens, applied across all 28 layers, detects 662 (77.7\%)---a gap of 49 additional idioms (\tabref{tab:idiomem_summary}). These 49 phrases have the correct continuation encoded as the top prediction at some intermediate layer but not at the final layer, indicating that the model ``knows'' the idiom but does not surface it as its output. This detection gap establishes the logit lens as a strictly more powerful detector of memorized phrases than standard next-token prediction.
+
+\begin{table}[t]
+    \centering
+    \begin{tabular}{@{}lr@{}}
+        \toprule
+        \textbf{Metric} & \textbf{Value} \\
+        \midrule
+        Total idioms & 852 \\
+        Memorized by model (\patk{1} at final layer) & 613 (71.9\%) \\
+        Logit lens detected (any layer) & \textbf{662 (77.7\%)} \\
+        Detected at layer $\leq$ 24 & 547 (64.2\%) \\
+        Additional detections beyond model output & 49 (5.8\%) \\
+        \midrule
+        Mean onset layer (memorized) & 17.5 $\pm$ 6.6 \\
+        Mean peak layer (memorized) & 26.1 $\pm$ 2.6 \\
+        \bottomrule
+    \end{tabular}
+    \caption{\idiomem detection summary. The logit lens detects 49 additional memorized idioms beyond the model's own top-1 prediction, establishing a lower bound extension of 5.8 percentage points.}
+    \label{tab:idiomem_summary}
+\end{table}
+
+\subsection{Layer-Wise Emergence of Memorized Completions}
+\label{sec:layerwise}
+
+For the 613 idioms the model predicts correctly, we track how the correct completion emerges across layers. \Figref{fig:layer_precision} shows \patk{1} at each layer for memorized versus non-memorized idioms. Memorized completions show a characteristic S-shaped emergence: near-zero at early layers, gradual increase through the middle layers, and saturation in the late layers.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/idiomem_layer_precision.png}
+    \caption{Precision@1 across layers for memorized (blue) and non-memorized (orange) idioms in \idiomem. Memorized idioms show an S-shaped emergence curve: 15.3\% detectable at layer 10, 46.7\% at layer 18, and 85.5\% at layer 25. Non-memorized idioms remain near zero throughout.}
+    \label{fig:layer_precision}
+\end{figure}
+
+\Tabref{tab:layer_regions} quantifies the target probability in three layer regions. The ratio between memorized and non-memorized idioms increases from 3.9$\times$ in early layers to 10.9$\times$ in late layers, showing that the memorization signal strengthens monotonically with depth.
+
+\begin{table}[t]
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Layer Region} & \textbf{Memorized} ($n$=613) & \textbf{Not Memorized} ($n$=239) & \textbf{Ratio} \\
+        \midrule
+        Early (1--9) & 0.018 & 0.005 & 3.9$\times$ \\
+        Middle (10--19) & 0.216 & 0.031 & 7.0$\times$ \\
+        Late (20--28) & \textbf{0.692} & 0.064 & \textbf{10.9$\times$} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mean target probability by layer region for memorized and non-memorized idioms. The memorization signal grows from 3.9$\times$ in early layers to 10.9$\times$ in late layers.}
+    \label{tab:layer_regions}
+\end{table}
+
+The cumulative detection curve (\tabref{tab:cumulative_detection}) shows that nearly half (46.7\%) of memorized idioms are detectable by the network midpoint (layer 18), and 85.5\% by layer 25. The mean onset layer is 17.5 ($\pm$ 6.6), indicating substantial variance in when different idioms first become predictable.
+
+\begin{table}[t]
+    \centering
+    \begin{tabular}{@{}lc@{}}
+        \toprule
+        \textbf{Layer} & \textbf{\% Memorized Idioms Detected} \\
+        \midrule
+        10 & 15.3\% \\
+        14 & 24.6\% \\
+        18 & 46.7\% \\
+        22 & 69.3\% \\
+        25 & 85.5\% \\
+        \bottomrule
+    \end{tabular}
+    \caption{Cumulative detection rate of memorized idioms by layer. Nearly half are detectable by the network midpoint (layer 18).}
+    \label{tab:cumulative_detection}
+\end{table}
+
+\subsection{Category-Level Analysis}
+\label{sec:categories}
+
+On the custom evaluation set of 60 phrases, we compare detection rates and target probabilities across five categories (\tabref{tab:category_results}). Named entities achieve the highest logit lens detection rate (0.700), followed by idioms (0.650), technical terms and compositional phrases (both 0.500), and compounds (0.000). The compound category fails entirely because single-word prefixes (\eg ``hot,'' ``red'') provide insufficient context for the model to commit to the non-compositional completion.
+
+\begin{table}[t]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        \textbf{Category} & \textbf{N} & \textbf{Model \patk{1}} & \textbf{Logit Lens Max \patk{1}} & \textbf{Mid-Layer \patk{1}} & \textbf{Mean Peak Layer} \\
+        \midrule
+        Named Entity & 10 & \textbf{0.700} & \textbf{0.700} & \textbf{0.255} & 26.1 \\
+        Idiom & 20 & 0.600 & 0.650 & 0.223 & 24.7 \\
+        Compositional & 10 & 0.600 & 0.500 & 0.273 & 22.7 \\
+        Technical & 10 & 0.400 & 0.500 & 0.064 & 15.6 \\
+        Compound & 10 & 0.000 & 0.000 & 0.000 & 14.2 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Custom evaluation set results by category. Model \patk{1} is the full model's top-1 accuracy; Logit Lens Max \patk{1} is the maximum \patk{1} across all layers; Mid-Layer \patk{1} averages over layers 10--20. Best results in \textbf{bold}.}
+    \label{tab:category_results}
+\end{table}
+
+The Kruskal-Wallis test across all five categories yields $H = 26.8$ ($p < 0.0001$) for model confidence and $H = 26.5$ ($p < 0.0001$) for target probability, confirming that phrase category is a strong predictor of logit lens behavior. In contrast, the binary non-compositional vs.\ compositional comparison is not significant (Mann-Whitney $U$, $p = 0.85$), because the compound category drags down the non-compositional group while high-frequency compositional phrases achieve strong detection.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/layer_precision_by_category.png}
+    \caption{Precision@1 across layers by phrase category in the custom evaluation set. Named entities and idioms show high late-layer precision, while compounds remain at zero throughout. Compositional phrases achieve moderate precision, driven by high-frequency collocations.}
+    \label{fig:category_layers}
+\end{figure}
+
+\subsection{Onset Layer Varies by Category}
+\label{sec:onset}
+
+Among correctly predicted phrases, the mean onset layer varies substantially by category. Named entities show the earliest onset (5.6 $\pm$ 7.0), followed by technical terms (9.8), compositional phrases (13.8), and idioms (17.3). This ordering suggests that named entities are encoded as units very early in the network's computation, while idioms require more layers of processing before the completion becomes the top prediction.
+
+The Kruskal-Wallis test for peak layer across categories yields $H = 16.0$ ($p = 0.003$), confirming that different phrase types reach their maximum target probability at different depths.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/idiomem_onset_analysis.png}
+    \caption{Onset layer analysis for \idiomem. \figleft Distribution of onset layers for memorized idioms, showing a spread from layers 5 to 27 with a mode around layer 22. \figright Cumulative detection rate, reaching 46.7\% by layer 18 and 85.5\% by layer 25.}
+    \label{fig:onset}
+\end{figure}
+
+\subsection{Linear Probes Versus Logit Lens}
+\label{sec:probes_results}
+
+Linear probes trained on 999 samples from The Pile achieve comparable detection rates to the logit lens on \idiomem. At the final layer, both methods converge to the model's own prediction. At middle layers (10--20), linear probes show marginal improvement over the raw logit lens, consistent with the finding of \citet{belrose2023tuned} that learned transformations provide better-calibrated but not dramatically different predictions. We focus our analysis on the logit lens because it requires no training and provides a clean, zero-shot baseline.

@@ -1,0 +1,7 @@
+Dataset,Category,N,Full Model P@1,Logit Lens Max P@1,Logit Lens Avg P@1 (Mid),Peak Layer,Avg Target Prob
+Custom Eval,compositional,10,0.600,0.500,0.273,22.7,0.1911
+Custom Eval,compound,10,0.000,0.000,0.000,14.2,0.0001
+Custom Eval,idiom,20,0.600,0.650,0.223,24.7,0.1759
+Custom Eval,named_entity,10,0.700,0.700,0.255,26.1,0.2115
+Custom Eval,technical,10,0.400,0.500,0.064,15.6,0.0605
+IDIOMEM,All Idioms,852,0.719,0.777,0.244,25.3,0.2211

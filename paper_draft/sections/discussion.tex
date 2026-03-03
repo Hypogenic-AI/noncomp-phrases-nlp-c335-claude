@@ -1,0 +1,38 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What the Logit Lens Reveals About Memorization}
+\label{sec:disc_memorization}
+
+Our central finding is that the logit lens detects 49 more memorized idioms than the model's own output (77.7\% vs.\ 71.9\%). These ``hidden memorizations'' represent phrases where the correct continuation is the top prediction at some intermediate layer but gets displaced by the final layer. This displacement may occur because late-layer processing introduces competing predictions---perhaps literal interpretations of idiom components or high-frequency alternatives. The existence of these hidden memorizations supports the view that the logit lens provides a \emph{lower bound} on memorized phrases: it captures everything the model outputs plus additional phrases encoded internally.
+
+The layer-wise emergence pattern---mean onset at layer 17.5, S-shaped cumulative curve---is consistent with the ``candidate promotion'' mechanism described by \citet{haviv2023understanding}. Memorized completions are promoted as candidates in middle layers and boosted in confidence through late layers. Our contribution is quantifying this pattern at scale (613 memorized idioms) and showing that the onset layer varies substantially across individual phrases (standard deviation of 6.6 layers).
+
+\subsection{Why the Binary Comparison Fails}
+\label{sec:disc_binary}
+
+The failure of the binary non-compositional vs.\ compositional comparison ($p = 0.85$) is informative rather than disappointing. It reveals two confounds that any future study of phrase memorization must address:
+
+\para{Prefix length.} Compounds like ``hot $\rightarrow$ dog'' have single-word prefixes that provide minimal context. The model cannot commit to a non-compositional completion without sufficient disambiguating context. In contrast, idioms like ``kicked the $\rightarrow$ bucket'' provide multi-word prefixes that strongly constrain the continuation. Future work should control for prefix length or use longer prefix contexts for all categories.
+
+\para{Frequency-driven memorization.} High-frequency compositional collocations (\eg ``she opened the $\rightarrow$ door'') can be memorized just as strongly as idioms. The logit lens cannot distinguish between a phrase memorized because it is non-compositional and one memorized because it is frequent. This limitation is fundamental: the logit lens measures \emph{memorization}, not \emph{compositionality}. Disentangling these factors requires controlling for phrase frequency in the training corpus, which we leave to future work.
+
+\subsection{Category-Level Structure}
+\label{sec:disc_categories}
+
+The strong category-level effect (Kruskal-Wallis $H = 26.8$, $p < 0.0001$) suggests that phrase type captures meaningful differences in how the model stores multi-word units. Named entities, which have the highest detection rate and earliest onset layer, are arguably the most ``unit-like'' phrases: ``New York City'' is a single referent stored as a chunk. Idioms, while also non-compositional, are more variable---some are common (``break the ice'') and others rare (``at sixes and sevens''), leading to a wider spread in detection rates.
+
+The failure of compounds highlights an important design consideration for future memorization studies: the \emph{amount of prefix context} must be sufficient for the model to engage phrase-level processing. Single-word prefixes may activate word-level associations but not phrase-level memorization.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+\para{Single model.} We test only \gptj. Results may differ for other architectures (Llama, Gemma) or model sizes. The logit lens assumption---that the unembedding matrix is meaningful at all layers---may be more or less valid depending on the model.
+
+\para{First token only.} We measure only the first continuation token. Many idioms have multi-token completions (\eg ``kicked the bucket'' where ``bucket'' may be split into sub-word tokens). Extending to multi-token prediction \citep{pal2023futurelens} would provide a more complete picture.
+
+\para{No frequency control.} We do not control for phrase frequency in the training corpus (The Pile). High-frequency compositional phrases may appear memorized simply due to their prevalence, not their non-compositionality.
+
+\para{Logit lens accuracy at early layers.} The logit lens assumes the unembedding matrix is applicable across all layers, but early-layer representations are not well-aligned with the output vocabulary \citep{belrose2023tuned}. Our early-layer detection rates should be interpreted with this caveat.
+
+\para{Custom evaluation set size.} The controlled comparison across five categories uses only 60 phrases (10 per category for most groups). While the \idiomem analysis provides scale, the category-level comparisons have limited statistical power.

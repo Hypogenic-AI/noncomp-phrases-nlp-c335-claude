@@ -1,0 +1,87 @@
+{
+  "full_model_target_prob": {
+    "metric_name": "Full Model P(target)",
+    "noncomp_mean": 0.27828372573341764,
+    "noncomp_std": 0.3634266945299411,
+    "comp_mean": 0.13411806616932148,
+    "comp_std": 0.12718197706443105,
+    "u_statistic": 240.0,
+    "p_value": 0.8505347343303803,
+    "cohens_d": 0.42680608466508196,
+    "ci_95_low": 0.018943348513650583,
+    "ci_95_high": 0.27438236132422206,
+    "significant": "False"
+  },
+  "max_p1_any_layer": {
+    "metric_name": "Max P@1 Any Layer",
+    "noncomp_mean": 0.5,
+    "noncomp_std": 0.5,
+    "comp_mean": 0.5,
+    "comp_std": 0.5,
+    "u_statistic": 250.0,
+    "p_value": 1.0,
+    "cohens_d": 0.0,
+    "ci_95_low": -0.33999999999999997,
+    "ci_95_high": 0.34,
+    "significant": "False"
+  },
+  "avg_p1_mid_layers": {
+    "metric_name": "Avg P@1 Middle Layers (10-20)",
+    "noncomp_mean": 0.15272727272727274,
+    "noncomp_std": 0.2865814467474032,
+    "comp_mean": 0.27272727272727276,
+    "comp_std": 0.4225072741317182,
+    "u_statistic": 234.0,
+    "p_value": 0.7043925482098169,
+    "cohens_d": -0.3851281114501412,
+    "ci_95_low": -0.4036363636363636,
+    "ci_95_high": 0.14,
+    "significant": "False"
+  },
+  "peak_prob_layer": {
+    "metric_name": "Peak Probability Layer",
+    "noncomp_mean": 21.06,
+    "noncomp_std": 10.100316826713902,
+    "comp_mean": 22.7,
+    "comp_std": 5.1778373863998475,
+    "u_statistic": 286.5,
+    "p_value": 0.45754076158296997,
+    "cohens_d": -0.17253941553339236,
+    "ci_95_low": -5.779999999999998,
+    "ci_95_high": 2.719999999999999,
+    "significant": "False"
+  },
+  "avg_target_prob": {
+    "metric_name": "Avg Target Probability",
+    "noncomp_mean": 0.12475463965799173,
+    "noncomp_std": 0.1881727513343869,
+    "comp_mean": 0.19112158780906216,
+    "comp_std": 0.259187503929489,
+    "u_statistic": 186.0,
+    "p_value": 0.20783277197200256,
+    "cohens_d": -0.33043875903138387,
+    "ci_95_low": -0.24467258022875502,
+    "ci_95_high": 0.09217952549349355,
+    "significant": "False"
+  },
+  "kruskal_full_model_target_prob": {
+    "h_statistic": 26.845737704918037,
+    "p_value": 2.135864908741239e-05
+  },
+  "kruskal_max_p1_any_layer": {
+    "h_statistic": 13.176666666666657,
+    "p_value": 0.010444065535580398
+  },
+  "kruskal_avg_p1_mid_layers": {
+    "h_statistic": 6.986622027587387,
+    "p_value": 0.13659688112961166
+  },
+  "kruskal_peak_prob_layer": {
+    "h_statistic": 15.957334365883723,
+    "p_value": 0.003076952154225838
+  },
+  "kruskal_avg_target_prob": {
+    "h_statistic": 26.536393442622938,
+    "p_value": 2.466405428697807e-05
+  }
+}

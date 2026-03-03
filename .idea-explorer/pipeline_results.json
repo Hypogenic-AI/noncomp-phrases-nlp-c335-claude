@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "stages": {
+    "resource_finder": {
+      "success": true,
+      "completion_marker": "/workspaces/noncomp-phrases-nlp-c335-claude/.resource_finder_complete",
+      "outputs": {
+        "literature_review": "/workspaces/noncomp-phrases-nlp-c335-claude/literature_review.md",
+        "resources_catalog": "/workspaces/noncomp-phrases-nlp-c335-claude/resources.md",
+        "papers_dir": "/workspaces/noncomp-phrases-nlp-c335-claude/papers",
+        "datasets_dir": "/workspaces/noncomp-phrases-nlp-c335-claude/datasets",
+        "code_dir": "/workspaces/noncomp-phrases-nlp-c335-claude/code"
+      },
+      "log_file": "/workspaces/noncomp-phrases-nlp-c335-claude/logs/resource_finder_claude.log",
+      "transcript_file": "/workspaces/noncomp-phrases-nlp-c335-claude/logs/resource_finder_claude_transcript.jsonl",
+      "elapsed_time": 1782.1307685375214
+    },
+    "experiment_runner": {
+      "success": true,
+      "return_code": 0,
+      "elapsed_time": 2189.799881219864,
+      "log_file": "/workspaces/noncomp-phrases-nlp-c335-claude/logs/execution_claude.log",
+      "transcript_file": "/workspaces/noncomp-phrases-nlp-c335-claude/logs/execution_claude_transcript.jsonl"
+    }
+  },
+  "work_dir": "/workspaces/noncomp-phrases-nlp-c335-claude"
+}

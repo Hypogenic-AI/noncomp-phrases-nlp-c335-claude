@@ -1,0 +1,75 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem Formulation}
+\label{sec:problem}
+
+We consider a phrase consisting of a \emph{prefix} $w_1, \ldots, w_T$ and a \emph{continuation} $w_{T+1}$. Given a language model $\gM$ with $L$ transformer layers, we extract the hidden state $\vh_T^{(\ell)}$ at the last prefix token position $T$ for each layer $\ell \in \{0, 1, \ldots, L\}$, where $\ell = 0$ denotes the embedding layer. The logit lens decodes each hidden state by applying the model's final layer normalization and unembedding matrix:
+\begin{equation}
+    p^{(\ell)}(w \mid w_{1:T}) = \softmax\!\bigl(\mW_U \cdot \mathrm{LN}\!\left(\vh_T^{(\ell)}\right)\bigr)_w
+    \label{eq:logit_lens}
+\end{equation}
+where $\mW_U$ is the unembedding (LM head) matrix and $\mathrm{LN}$ is the final layer normalization. We define a phrase as \emph{logit lens detectable} if the correct continuation is the argmax of $p^{(\ell)}$ at any layer:
+\begin{equation}
+    \text{Detected}(w_{1:T+1}) = \mathbb{1}\!\left[\exists\, \ell : \argmax_w\, p^{(\ell)}(w \mid w_{1:T}) = w_{T+1}\right]
+    \label{eq:detected}
+\end{equation}
+
+Since the final layer $\ell = L$ recovers the model's own next-token prediction, the set of logit-lens-detected phrases is a superset of the phrases the model predicts correctly. The additional detections at intermediate layers---phrases where the model encodes the correct continuation internally but does not produce it as the top-1 output---constitute our \emph{lower bound extension}.
+
+\subsection{Datasets}
+\label{sec:datasets}
+
+\para{Custom evaluation set.}
+We construct a controlled set of 60 phrases across five categories to enable direct comparison between phrase types (\tabref{tab:custom_categories}). Each phrase is split into a prefix and a single-word continuation. Categories include idioms (\eg ``kicked the $\rightarrow$ bucket''), named entities (\eg ``New York $\rightarrow$ City''), compounds (\eg ``hot $\rightarrow$ dog''), technical terms (\eg ``machine $\rightarrow$ learning''), and compositional controls (\eg ``she opened the $\rightarrow$ door'').
+
+\begin{table}[t]
+    \centering
+    \begin{tabular}{@{}llrl@{}}
+        \toprule
+        \textbf{Category} & \textbf{Type} & \textbf{N} & \textbf{Example} \\
+        \midrule
+        Idiom & Non-comp. & 20 & kicked the $\rightarrow$ bucket \\
+        Named Entity & Non-comp. & 10 & New York $\rightarrow$ City \\
+        Compound & Non-comp. & 10 & hot $\rightarrow$ dog \\
+        Technical & Non-comp. & 10 & machine $\rightarrow$ learning \\
+        Compositional & Compositional & 10 & she opened the $\rightarrow$ door \\
+        \bottomrule
+    \end{tabular}
+    \caption{Custom evaluation set: 60 phrases across five categories. Non-compositional categories span different types of memorized units; the compositional category serves as a control.}
+    \label{tab:custom_categories}
+\end{table}
+
+\para{\idiomem dataset.}
+We use the \idiomem dataset from \citet{haviv2023understanding}, which contains 852 English idioms compiled from four sources: \magpie (511), \lidiom (165), \epic (81), and EF (95). Each idiom is split so that the prefix contains all words except the last, and the continuation is the final word. This dataset provides scale for robust statistical analysis.
+
+\subsection{Model and Implementation}
+\label{sec:model}
+
+We use \gptj \citep{wang2022gptj}, a 6.1-billion-parameter autoregressive transformer with 28 layers and a hidden dimension of 4096. We load the model in float32 precision---required for accurate logit lens decoding, as the final layer normalization expects float32 inputs. All experiments run on a single NVIDIA RTX A6000 GPU (49GB VRAM). We set all random seeds to 42 for reproducibility.
+
+For hidden state extraction, we pass each tokenized prefix through the model with \texttt{output\_hidden\_states=True}, obtaining 29 hidden state tensors (embedding layer plus 28 transformer layers). At each layer, we select the hidden state at the last prefix token position and apply the logit lens (\eqref{eq:logit_lens}).
+
+\subsection{Linear Probes}
+\label{sec:probes}
+
+Following \citet{pal2023futurelens}, we also train linear probes that learn a mapping from hidden states at layer $\ell$ to the final-layer hidden state at the \emph{next} token position. Each probe is an affine transformation $f^{(\ell)}(\vh) = \mA^{(\ell)} \vh + \vb^{(\ell)}$ fit via SVD on 999 samples from the \futurelens training data (a subset of The Pile; \citealt{gao2020pile}). We train probes for 15 layers (every other layer: 0, 2, 4, \ldots, 28) to balance coverage and computational cost.
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+We measure the following quantities for each phrase:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Precision@1} (\patk{1}): Whether the correct continuation is the argmax of the decoded distribution. Binary per phrase per layer.
+    \item \textbf{Target probability}: The probability assigned to the correct continuation token by the decoded distribution at each layer.
+    \item \textbf{Peak layer}: The layer with the highest target probability.
+    \item \textbf{Onset layer}: The first layer at which \patk{1} $= 1$ (the correct token first becomes the top prediction).
+    \item \textbf{Future Predictability Score} (\fps): The maximum \patk{1} across all layers; equals 1 if the phrase is detectable at any layer, 0 otherwise.
+    \item \textbf{Mid-layer detection rate}: Average \patk{1} across layers 10--20, capturing how early memorization signals appear.
+\end{itemize}
+
+\subsection{Statistical Tests}
+\label{sec:stats}
+
+We use the Mann-Whitney U test for pairwise comparisons between groups and the Kruskal-Wallis H test for comparisons across all five categories. We report exact $p$-values and apply Bonferroni correction where multiple comparisons are made. We chose non-parametric tests because our metrics (\patk{1}, target probability) are not normally distributed.
