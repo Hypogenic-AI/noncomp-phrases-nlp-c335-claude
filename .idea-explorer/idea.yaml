@@ -1,0 +1,28 @@
+idea:
+  title: Finding non-compositional phrases
+  domain: nlp
+  hypothesis: 'Using Future Lens, we can lower bound the set of words and phrases
+    that large language models have memorized as non-compositional units, since high
+    predictability from a hidden state suggests memorization as a single unit.
+
+    '
+  background:
+    description: 'The goal is to identify all words and phrases that large language
+      models have memorized. The idea is to use Future Lens to estimate a lower bound
+      on this set, based on the principle that if a phrase is highly predictable in
+      advance from a hidden state, it is likely memorized as a single unit.
+
+      '
+    papers:
+    - description: '"Future Lens: Anticipating Future Tokens with Transformers." Ethan
+        Perez, Douwe Kiela, Kyunghyun Cho, Yann LeCun, Arthur Szlam, Jason Weston,
+        Samuel R. Bowman (2023). arXiv:2311.04897.'
+  metadata:
+    author: Ari Holtzman
+    source: IdeaHub
+    source_url: https://hypogenic.ai/ideahub/idea/h2s84jdJLvdiluiD18Dd
+    idea_id: finding_non_compositional_phra_20260303_034358_67ae5ac9
+    created_at: '2026-03-03T03:43:58.243751'
+    status: submitted
+    github_repo_name: noncomp-phrases-nlp-c335-claude
+    github_repo_url: https://github.com/Hypogenic-AI/noncomp-phrases-nlp-c335-claude
